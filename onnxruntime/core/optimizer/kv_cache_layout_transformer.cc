@@ -840,7 +840,8 @@ Status KvCacheLayoutTransformer::ApplyImpl(Graph& graph, bool& modified, int gra
       plan.rewrite_v = !v_already;
     }
     const bool format_rewrite = plan.RetypesCache();
-    if (!format_rewrite && !(tier_requested && !already_tiered)) {
+    const bool needs_window_check = wants_format && pair.window.has_value();
+    if (!format_rewrite && !needs_window_check && !(tier_requested && !already_tiered)) {
       return Status::OK();
     }
 
@@ -877,6 +878,9 @@ Status KvCacheLayoutTransformer::ApplyImpl(Graph& graph, bool& modified, int gra
                               << "' unchanged: " << reason;
         return skip();
       }
+    }
+    if (!format_rewrite && !(tier_requested && !already_tiered)) {
+      continue;
     }
 
     if (dry_run && format_rewrite) {
